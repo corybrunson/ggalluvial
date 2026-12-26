@@ -130,11 +130,7 @@ StatAlluvium <- ggproto(
       )
     }
     
-    type <- get_alluvial_type(data)
-    if (type == "none") {
-      stop("Data is not in a recognized alluvial form ",
-           "(see `help('alluvial-data')` for details).")
-    }
+    type <- get_alluvial_type(data, error = TRUE)
     
     if (params$na.rm) {
       data <- na.omit(object = data)

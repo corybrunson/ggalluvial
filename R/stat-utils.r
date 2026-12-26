@@ -10,24 +10,37 @@ get_axes <- function(x) {
   axis_ind[order(as.numeric(gsub("^axis", "", x[axis_ind])), na.last = FALSE)]
 }
 
-get_alluvial_type <- function(data) {
+get_alluvial_type <- function(data, error = FALSE) {
   # ensure that data is alluvial
   if (!is.null(data$x) | !is.null(data$stratum) | !is.null(data$alluvium)) {
     if (is.null(data$x) | is.null(data$stratum) | is.null(data$alluvium)) {
       stop("Parameters `x`, `stratum`, and `alluvium` are required ",
            "for data in lodes form.")
     }
-    if (is_lodes_form(data,
-                      key = "x", value = "stratum", id = "alluvium",
-                      weight = "y",
-                      site = if ("PANEL" %in% names(data)) "PANEL",
-                      silent = TRUE)) return("lodes")
+    has_panel <- "PANEL" %in% names(data)
+    res <- check_lodes_form(
+      data,
+      key_var = "x", value_var = "stratum", id_var = "alluvium",
+      weight_var = "y",
+      site_vars = if (has_panel) "PANEL",
+      site_given = has_panel
+    )
+    if (res$valid) return("lodes")
+    reason <- res$reason
   } else {
     axis_ind <- get_axes(names(data))
-    if (is_alluvia_form(data,
-                        axes = axis_ind,
-                        weight = "y",
-                        silent = TRUE)) return("alluvia")
+    res <- check_alluvia_form(
+      data,
+      axes = names(data)[axis_ind],
+      weight_var = "y"
+    )
+    if (res$valid) return("alluvia")
+    reason <- res$reason
+  }
+  if (error) {
+    stop("Data is not in a recognized alluvial form ",
+         "(see `help('alluvial-data')` for details).\n",
+         reason)
   }
   return("none")
 }
