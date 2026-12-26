@@ -44,35 +44,42 @@ to_alluvia_form(data, key, value, id, distill = FALSE)
 \arguments{
 \item{data}{A data frame.}
 
-\item{key, value, id}{In \code{to_lodes_form}, handled as in
-\code{\link[tidyr:gather]{tidyr::gather()}} and used to name the new axis (key), stratum
-(value), and alluvium (identifying) variables. In \code{to_alluvia_form},
-handled as in \code{\link[tidyr:spread]{tidyr::spread()}} and used to identify the fields
-of \code{data} to be used as the axis (key), stratum (value), and alluvium
-(identifying) variables.}
+\item{key, value, id}{In \code{is_lodes_form} and \code{to_alluvia_form}, handled using
+\code{\link[tidyselect:vars_pull]{tidyselect::vars_pull()}} (as in \code{\link[tidyr:spread]{tidyr::spread()}}) and used to identify
+the fields of \code{data} to be used as the axis (\code{key}), stratum (\code{value}),
+and alluvium (\code{id}) variables. In \code{to_lodes_form}, handled as in
+\code{\link[tidyr:gather]{tidyr::gather()}} and used to name the new axis (\code{key}), stratum
+(\code{value}), and alluvium (\code{id}) variables.}
 
-\item{weight}{Optional field of \code{data}, handled using
-\code{\link[rlang:topic-defuse]{rlang::enquo()}}, to be used as heights or depths of
-the alluvia or lodes.}
+\item{weight}{Optional field of \code{data} in \code{is_lodes_form} and
+\code{is_alluvia_form}, handled using \code{\link[tidyselect:vars_pull]{tidyselect::vars_pull()}} (via
+\code{\link[rlang:topic-defuse]{rlang::enquo()}}), to be used as numeric heights or
+depths of the alluvia or lodes.}
 
-\item{site}{Optional vector of fields of \code{data}, handled using
-\code{\link[rlang:topic-defuse]{rlang::enquos()}}, to be used to group rows before
-testing for duplicate and missing id-axis pairings. Variables intended for
-faceting should be passed to \code{site}.}
+\item{site}{Optional vector of fields of \code{data} in \code{is_lodes_form}, handled
+using \code{\link[rlang:topic-defuse]{rlang::enquos()}}, to be used to group rows
+before testing for duplicate and missing id-axis pairings. Variables
+intended for faceting should be passed to \code{site}.}
 
 \item{logical}{Defunct. Whether to return a logical value or a character
 string indicating the type of alluvial structure ("none", "lodes", or
 "alluvia").}
 
-\item{silent}{Whether to print messages.}
+\item{silent}{Logical; whether to suppress diagnostic messages and warnings
+(defaults to \code{FALSE}).}
 
-\item{...}{Used in \code{is_alluvia_form} and \code{to_lodes_form} as in
-\code{\link[dplyr:select]{dplyr::select()}} to determine axis variables, as an alternative
-to \code{axes}. Ignored when \code{axes} is provided.}
+\item{...}{Used in \code{is_alluvia_form} and \code{to_lodes_form} as unnamed
+\code{\link[dplyr:select]{dplyr::select()}} expressions to determine axis variables, as an
+alternative to \code{axes}. Ignored (with a warning if non-empty) when \code{axes}
+is provided; named arguments trigger a warning as potentially unrecognized
+parameters.}
 
-\item{axes}{In \verb{*_alluvia_form}, handled as in
-\code{\link[dplyr:select]{dplyr::select()}} and used to identify the field(s) of
-\code{data} to be used as axes.}
+\item{axes}{In \code{is_alluvia_form} and \code{to_lodes_form}, a character vector of
+column names, an integer or numeric vector of column positions, or a
+\code{\link[dplyr:vars]{dplyr::vars()}} (or \code{\link[ggplot2:vars]{ggplot2::vars()}}) quosure list identifying the
+field(s) of \code{data} to be used as axes. When neither \code{axes} nor \code{...} is
+provided, \code{is_alluvia_form} uses all columns except \code{weight} and
+\code{to_lodes_form} uses all columns.}
 
 \item{diffuse}{Fields of \code{data}, handled using
 \code{\link[tidyselect:vars_select]{tidyselect::vars_select()}}, to merge into the reshapen data by
@@ -93,26 +100,37 @@ each such variable to a single value. In addition to existing functions,
 \code{distill} is \code{TRUE}), \code{"last"}, and \code{"most"} (which
 returns the first modal value).}
 }
+\value{
+\code{is_lodes_form} and \code{is_alluvia_form} return a logical value
+indicating whether \code{data} conforms to the respective alluvial structure.
+\code{to_lodes_form} and \code{to_alluvia_form} return a reshaped \code{data.frame}.
+}
 \description{
 Alluvial plots consist of multiple horizontally-distributed columns (axes)
 representing factor variables, vertical divisions (strata) of these axes
 representing these variables' values; and splines (alluvial flows) connecting
 vertical subdivisions (lodes) within strata of adjacent axes representing
 subsets or amounts of observations that take the corresponding values of the
-corresponding variables. This function checks a data frame for either of two
-types of alluvial structure:
+corresponding variables. The format checkers \code{is_lodes_form()} and
+\code{is_alluvia_form()} check a data frame for either of two types of alluvial
+structure:
 }
 \details{
 \itemize{
 \item One row per \strong{lode}, wherein each row encodes a subset or amount of
 observations having a specific profile of axis values, a \code{key} field
-encodes the axis, a \code{value} field encodes the value within each axis, and a
-\code{id} column identifies multiple lodes corresponding to the same subset or
-amount of observations. \code{is_lodes_form} tests for this structure.
+encodes the axis, a \code{value} field encodes the value within each axis, and
+an \code{id} column identifies multiple lodes corresponding to the same subset
+or amount of observations. \code{is_lodes_form} tests for this structure:
+\code{(key, id)} pairs (within \code{site}, if specified) must be unique, and
+\code{weight} (if specified) must be numeric. Missing \code{(key, id)} pairings emit a
+warning unless \code{silent = TRUE}.
 \item One row per \strong{alluvium}, wherein each row encodes a subset or amount of
 observations having a specific profile of axis values and a set \code{axes} of
 fields encodes its values at each axis variable. \code{is_alluvia_form} tests
-for this structure.
+for this structure: at least one axis variable must be identified, and
+\code{weight} (if specified) must be numeric. Missing stratum combinations across
+\code{axes} emit a message unless \code{silent = TRUE}.
 }
 
 \code{to_lodes_form} takes a data frame with several designated variables to
@@ -123,7 +141,7 @@ row-grouping variable can be introduced. This function invokes
 \code{\link[tidyr:gather]{tidyr::gather()}}.
 
 \code{to_alluvia_form} takes a data frame with axis and axis value variables
-to be used in an alluvial plot, and reshape the data frame so that the
+to be used in an alluvial plot, and reshapes the data frame so that the
 axes constitute separate variables whose values are given by the value
 variable. This function invokes \code{\link[tidyr:spread]{tidyr::spread()}}.
 }
